@@ -28,6 +28,8 @@ import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -66,6 +68,7 @@ import com.zakjholt.lecturn.Graph
 import com.zakjholt.lecturn.data.BookFormat
 import com.zakjholt.lecturn.data.LocalBook
 import com.zakjholt.lecturn.reader.openBook
+import com.zakjholt.lecturn.ui.components.AboutSheet
 import com.zakjholt.lecturn.ui.components.BookCover
 import com.zakjholt.lecturn.ui.components.ThinProgress
 import com.zakjholt.lecturn.ui.theme.BrassDeep
@@ -80,6 +83,8 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
     val books by Graph.store.books.collectAsStateWithLifecycle()
     var sort by rememberSaveable { mutableStateOf(SortMode.RECENT) }
     var sortMenu by remember { mutableStateOf(false) }
+    var moreMenu by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
@@ -127,10 +132,21 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
                         }
                     }
                     IconButton(onClick = { importer.launch(importTypes) }) { Icon(Icons.Outlined.Add, "Import a file") }
+                    Box {
+                        IconButton(onClick = { moreMenu = true }) { Icon(Icons.Outlined.MoreVert, "More") }
+                        DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("About and support") },
+                                leadingIcon = { Icon(Icons.Outlined.Info, null) },
+                                onClick = { moreMenu = false; showAbout = true },
+                            )
+                        }
+                    }
                 },
             )
         },
     ) { padding ->
+        if (showAbout) AboutSheet(onDismiss = { showAbout = false })
         if (books.isEmpty()) {
             EmptyLibrary(
                 modifier = Modifier.padding(padding),

@@ -16,6 +16,10 @@ An Android ebook reader for self-hosted libraries. It reads **OPDS** catalogs an
 - **Local library:** cover grid, a *Continue reading* card, sorting, and import from the device.
   - Opening `.epub`, `.pdf` or `.cbz` files from other apps also works.
 
+## Support development
+
+Lecturn is free and open source. If it's useful to you and you'd like to support its development, you can [buy me a coffee on Ko-fi](https://ko-fi.com/zakholt). It's entirely optional and always appreciated.
+
 ## Install with Obtainium
 
 1. In [Obtainium](https://github.com/ImranR98/Obtainium), tap **Add app**.
