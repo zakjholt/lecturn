@@ -11,13 +11,22 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
+import com.zakjholt.lecturn.R
 
 private val Ink = Color(0xFF1F3A3D)
 private val Brass = Color(0xFFC08A3E)
 private val Paper = Color(0xFFFBF7F0)
 private val Night = Color(0xFF141312)
+
+/** Darker brass that reads on the teal container. */
+val BrassDeep = Color(0xFF9A6A2A)
 
 private val LightColors = lightColorScheme(
     primary = Ink,
@@ -69,24 +78,55 @@ private val DarkColors = darkColorScheme(
     outlineVariant = Color(0xFF4E463A),
 )
 
+private fun newsreader(weight: Int, opsz: Float, italic: Boolean = false) = Font(
+    resId = if (italic) R.font.newsreader_italic else R.font.newsreader,
+    weight = FontWeight(weight),
+    style = if (italic) FontStyle.Italic else FontStyle.Normal,
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight), FontVariation.Setting("opsz", opsz)),
+)
+
+private fun inter(weight: Int) = Font(
+    resId = R.font.inter,
+    weight = FontWeight(weight),
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
+)
+
+/** Newsreader at display optical size, for headings. */
+val NewsreaderDisplay = FontFamily(
+    newsreader(400, 36f), newsreader(500, 36f), newsreader(600, 36f), newsreader(400, 36f, italic = true),
+)
+
+/** Newsreader at text optical size, for book titles in small spaces. */
+val NewsreaderText = FontFamily(
+    newsreader(400, 14f), newsreader(500, 14f), newsreader(600, 14f), newsreader(400, 14f, italic = true),
+)
+
+val Inter = FontFamily(inter(400), inter(500), inter(600), inter(700))
+
 private val BaseType = Typography()
 
+private fun TextStyle.display(weight: FontWeight = FontWeight.SemiBold) =
+    copy(fontFamily = NewsreaderDisplay, fontWeight = weight, letterSpacing = (-0.01).em)
+
+private fun TextStyle.sans(weight: FontWeight? = null) =
+    copy(fontFamily = Inter, fontWeight = weight ?: fontWeight)
+
 private val LecturnType = Typography(
-    displayLarge = BaseType.displayLarge.copy(fontFamily = FontFamily.Serif),
-    displayMedium = BaseType.displayMedium.copy(fontFamily = FontFamily.Serif),
-    displaySmall = BaseType.displaySmall.copy(fontFamily = FontFamily.Serif),
-    headlineLarge = BaseType.headlineLarge.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold),
-    headlineMedium = BaseType.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold),
-    headlineSmall = BaseType.headlineSmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold),
-    titleLarge = BaseType.titleLarge.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold),
-    titleMedium = BaseType.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-    titleSmall = BaseType.titleSmall,
-    bodyLarge = BaseType.bodyLarge,
-    bodyMedium = BaseType.bodyMedium,
-    bodySmall = BaseType.bodySmall,
-    labelLarge = BaseType.labelLarge,
-    labelMedium = BaseType.labelMedium,
-    labelSmall = BaseType.labelSmall,
+    displayLarge = BaseType.displayLarge.display(FontWeight.Normal),
+    displayMedium = BaseType.displayMedium.display(FontWeight.Normal),
+    displaySmall = BaseType.displaySmall.display(FontWeight.Normal),
+    headlineLarge = BaseType.headlineLarge.display(),
+    headlineMedium = BaseType.headlineMedium.display(),
+    headlineSmall = BaseType.headlineSmall.display(),
+    titleLarge = BaseType.titleLarge.display(),
+    titleMedium = BaseType.titleMedium.sans(FontWeight.SemiBold),
+    titleSmall = BaseType.titleSmall.sans(FontWeight.Medium),
+    bodyLarge = BaseType.bodyLarge.sans(),
+    bodyMedium = BaseType.bodyMedium.sans(),
+    bodySmall = BaseType.bodySmall.sans(),
+    labelLarge = BaseType.labelLarge.sans(FontWeight.Medium),
+    labelMedium = BaseType.labelMedium.sans(FontWeight.Medium),
+    labelSmall = BaseType.labelSmall.sans(FontWeight.SemiBold),
 )
 
 @Composable

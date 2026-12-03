@@ -50,3 +50,7 @@ This needs JDK 17+ and the Android SDK (compileSdk 36).
 
 - **Grimmory:** use the server's base URL, such as `https://books.example.com`. Downloads use `/api/v1/books/{id}/download`. If your account lacks download permission, Lecturn falls back to the reader content endpoint.
 - **Credentials:** these are stored in the app's private storage on the device.
+
+## Fonts
+
+Lecturn bundles [Newsreader](https://github.com/productiontype/Newsreader) and [Inter](https://github.com/rsms/inter), both under the SIL Open Font License (see `licenses/`).

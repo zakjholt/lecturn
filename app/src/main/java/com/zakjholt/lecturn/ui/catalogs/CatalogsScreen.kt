@@ -78,7 +78,7 @@ fun CatalogsScreen(onOpen: (Server) -> Unit) {
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = { TopAppBar(title = { Text("Catalogs", style = MaterialTheme.typography.headlineSmall) }) },
+        topBar = { TopAppBar(title = { Text("Catalogs", style = MaterialTheme.typography.headlineMedium) }) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { adding = true },

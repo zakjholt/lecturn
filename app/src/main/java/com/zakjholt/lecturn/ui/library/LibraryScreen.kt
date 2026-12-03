@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -59,6 +60,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zakjholt.lecturn.Graph
 import com.zakjholt.lecturn.data.BookFormat
@@ -66,6 +68,7 @@ import com.zakjholt.lecturn.data.LocalBook
 import com.zakjholt.lecturn.reader.openBook
 import com.zakjholt.lecturn.ui.components.BookCover
 import com.zakjholt.lecturn.ui.components.ThinProgress
+import com.zakjholt.lecturn.ui.theme.BrassDeep
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -108,7 +111,7 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("Library", style = MaterialTheme.typography.headlineSmall) },
+                title = { Text("Library", style = MaterialTheme.typography.headlineMedium) },
                 scrollBehavior = scroll,
                 actions = {
                     Box {
@@ -137,7 +140,7 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
             return@Scaffold
         }
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(112.dp),
+            columns = GridCells.Adaptive(104.dp),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 4.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -184,8 +187,8 @@ private fun ContinueReadingCard(book: LocalBook, onOpen: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(
                     "CONTINUE READING",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.08.em),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -206,7 +209,12 @@ private fun ContinueReadingCard(book: LocalBook, onOpen: () -> Unit) {
                 }
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    ThinProgress(book.progress.toFloat(), Modifier.weight(1f))
+                    ThinProgress(
+                        book.progress.toFloat(),
+                        Modifier.weight(1f),
+                        track = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.18f),
+                        fill = BrassDeep,
+                    )
                     Spacer(Modifier.width(10.dp))
                     Text(
                         "${(book.progress * 100).roundToInt()}%",
@@ -215,7 +223,10 @@ private fun ContinueReadingCard(book: LocalBook, onOpen: () -> Unit) {
                     )
                 }
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = onOpen) {
+                Button(
+                    onClick = onOpen,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                ) {
                     Icon(Icons.AutoMirrored.Outlined.MenuBook, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Resume")
@@ -255,10 +266,8 @@ private fun BookTile(book: LocalBook, onOpen: () -> Unit, onDelete: () -> Unit) 
             }
         }
         Spacer(Modifier.height(8.dp))
-        if (book.progress > 0.0) {
-            ThinProgress(book.progress.toFloat())
-            Spacer(Modifier.height(6.dp))
-        }
+        ThinProgress(book.progress.toFloat())
+        Spacer(Modifier.height(6.dp))
         Text(
             book.title,
             style = MaterialTheme.typography.bodyMedium,

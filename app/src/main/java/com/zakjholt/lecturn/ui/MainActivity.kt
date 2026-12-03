@@ -13,7 +13,10 @@ import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemColors
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
@@ -59,6 +62,15 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@androidx.compose.runtime.Composable
+private fun navColors(): NavigationBarItemColors = NavigationBarItemDefaults.colors(
+    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+    selectedIconColor = MaterialTheme.colorScheme.primary,
+    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
 private object Routes {
     const val LIBRARY = "library"
     const val CATALOGS = "catalogs"
@@ -89,18 +101,20 @@ private fun AppNav() {
     Scaffold(
         bottomBar = {
             if (topLevel) {
-                NavigationBar {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                     NavigationBarItem(
                         selected = route == Routes.LIBRARY,
                         onClick = { goTopLevel(Routes.LIBRARY) },
                         icon = { Icon(Icons.AutoMirrored.Outlined.LibraryBooks, null) },
                         label = { Text("Library") },
+                        colors = navColors(),
                     )
                     NavigationBarItem(
                         selected = route == Routes.CATALOGS,
                         onClick = { goTopLevel(Routes.CATALOGS) },
                         icon = { Icon(Icons.Outlined.TravelExplore, null) },
                         label = { Text("Catalogs") },
+                        colors = navColors(),
                     )
                 }
             }

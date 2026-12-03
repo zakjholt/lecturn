@@ -34,6 +34,7 @@ import org.json.JSONObject
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
+import org.readium.r2.navigator.epub.css.FontStyle
 import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.TapEvent
 import org.readium.r2.navigator.preferences.FontFamily
@@ -47,6 +48,7 @@ import org.readium.r2.shared.publication.services.locateProgression
 import org.readium.r2.shared.publication.services.positions
 import org.readium.r2.shared.util.AbsoluteUrl
 import java.io.File
+import kotlin.math.roundToInt
 
 class EpubReaderActivity : AppCompatActivity() {
 
@@ -61,6 +63,7 @@ class EpubReaderActivity : AppCompatActivity() {
     private var cfi: EpubCfi? = null
     private var lastCfi: String? = null
     private var cfiJob: Job? = null
+    private var lastPositionByHref: Map<String, Int> = emptyMap()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Never let the FragmentManager restore the navigator: it needs a publication we open ourselves.
@@ -133,6 +136,21 @@ class EpubReaderActivity : AppCompatActivity() {
         val fragmentFactory = factory.createFragmentFactory(
             initialLocator = initial,
             initialPreferences = ui.settings.toEpubPreferences(),
+            configuration = EpubNavigatorFragment.Configuration {
+                servedAssets += "fonts/.*"
+                addFontFamilyDeclaration(NEWSREADER) {
+                    addFontFace {
+                        addSource("fonts/Newsreader.ttf")
+                        setFontStyle(FontStyle.NORMAL)
+                        setFontWeight(200..800)
+                    }
+                    addFontFace {
+                        addSource("fonts/Newsreader-Italic.ttf")
+                        setFontStyle(FontStyle.ITALIC)
+                        setFontWeight(200..800)
+                    }
+                }
+            },
             listener = object : EpubNavigatorFragment.Listener {
                 override fun onExternalLinkActivated(url: AbsoluteUrl) {
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url.toString()))) }
@@ -161,7 +179,11 @@ class EpubReaderActivity : AppCompatActivity() {
             fragment.currentLocator.collect { onLocator(it) }
         }
         lifecycleScope.launch {
-            ui.totalPositions = runCatching { pub.positions().size }.getOrDefault(0)
+            val positions = runCatching { pub.positions() }.getOrDefault(emptyList())
+            ui.totalPositions = positions.size
+            lastPositionByHref = positions.groupBy { it.href.toString() }
+                .mapValues { (_, list) -> list.maxOf { it.locations.position ?: 0 } }
+            lastLocator?.let(::updateChapterTime)
         }
     }
 
@@ -200,6 +222,7 @@ class EpubReaderActivity : AppCompatActivity() {
         ui.progress = total.toFloat()
         ui.position = locator.locations.position ?: 0
         ui.chapter = locator.title ?: chapterFor(locator)
+        updateChapterTime(locator)
 
         Graph.store.updateBook(book.id) {
             it.copy(
@@ -222,6 +245,15 @@ class EpubReaderActivity : AppCompatActivity() {
                 pushProgress(locator, lastCfi)
             }
         }
+    }
+
+    /** Roughly 0.75 minutes per Readium position (about 1,000 characters). */
+    private fun updateChapterTime(locator: Locator) {
+        val last = lastPositionByHref[locator.href.toString()]
+        val current = locator.locations.position
+        ui.chapterMinutesLeft = if (last != null && current != null) {
+            ((last - current + 1) * 0.75).roundToInt().coerceAtLeast(1)
+        } else null
     }
 
     private fun chapterFor(locator: Locator): String? {
@@ -315,6 +347,8 @@ class EpubReaderActivity : AppCompatActivity() {
     }
 }
 
+private val NEWSREADER = FontFamily("Newsreader")
+
 fun ReaderSettings.toEpubPreferences(): EpubPreferences = EpubPreferences(
     theme = when (theme) {
         ReaderTheme.PAPER -> Theme.LIGHT
@@ -323,7 +357,7 @@ fun ReaderSettings.toEpubPreferences(): EpubPreferences = EpubPreferences(
     },
     fontFamily = when (font) {
         ReaderFont.ORIGINAL -> null
-        ReaderFont.SERIF -> FontFamily.SERIF
+        ReaderFont.SERIF -> NEWSREADER
         ReaderFont.SANS -> FontFamily.SANS_SERIF
         ReaderFont.MONO -> FontFamily.MONOSPACE
         ReaderFont.DYSLEXIC -> FontFamily.OPEN_DYSLEXIC

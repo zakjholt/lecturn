@@ -27,7 +27,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
+import com.zakjholt.lecturn.ui.theme.NewsreaderText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,7 +66,7 @@ fun PlaceholderCover(title: String, author: String, modifier: Modifier = Modifie
             Text(
                 title,
                 color = Color(0xFFFFF8EC),
-                fontFamily = FontFamily.Serif,
+                fontFamily = NewsreaderText,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
                 lineHeight = 18.sp,
@@ -143,19 +143,24 @@ fun BookCover(
 }
 
 @Composable
-fun ThinProgress(fraction: Float, modifier: Modifier = Modifier) {
+fun ThinProgress(
+    fraction: Float,
+    modifier: Modifier = Modifier,
+    track: Color = MaterialTheme.colorScheme.outlineVariant,
+    fill: Color = MaterialTheme.colorScheme.secondary,
+) {
     Box(
         modifier
             .fillMaxWidth()
             .height(3.dp)
             .clip(RoundedCornerShape(2.dp))
-            .background(MaterialTheme.colorScheme.outlineVariant),
+            .background(track),
     ) {
         Box(
             Modifier
                 .fillMaxWidth(fraction.coerceIn(0f, 1f))
                 .height(3.dp)
-                .background(MaterialTheme.colorScheme.secondary),
+                .background(fill),
         )
     }
 }

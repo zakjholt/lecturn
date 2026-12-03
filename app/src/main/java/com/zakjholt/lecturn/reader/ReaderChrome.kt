@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
-import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -54,7 +53,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.zakjholt.lecturn.ui.theme.NewsreaderDisplay
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,6 +78,7 @@ class ReaderUiState {
     var progress by mutableFloatStateOf(0f)
     var position by mutableIntStateOf(0)
     var totalPositions by mutableIntStateOf(0)
+    var chapterMinutesLeft by mutableStateOf<Int?>(null)
     var toc by mutableStateOf<List<TocItem>>(emptyList())
     var showToc by mutableStateOf(false)
     var showSettings by mutableStateOf(false)
@@ -160,7 +162,9 @@ fun ReaderChrome(
                             Icon(Icons.AutoMirrored.Outlined.FormatListBulleted, "Contents")
                         }
                     }
-                    IconButton(onClick = { state.showSettings = true }) { Icon(Icons.Outlined.TextFields, "Reading settings") }
+                    IconButton(onClick = { state.showSettings = true }) {
+                        Text("Aa", fontFamily = NewsreaderDisplay, fontSize = 21.sp, modifier = Modifier.semantics { contentDescription = "Reading settings" })
+                    }
                 }
             }
         }
@@ -193,6 +197,14 @@ fun ReaderChrome(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        val minutes = state.chapterMinutesLeft
+                        if (minutes != null && dragging == null) {
+                            Text(
+                                if (minutes <= 1) "Under a minute left in chapter" else "$minutes min left in chapter",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         Text(
                             "${(shown * 100).roundToInt()}%",
                             style = MaterialTheme.typography.labelMedium,
@@ -271,7 +283,7 @@ private fun SettingsSheet(
                                 .background(t.background()),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("Aa", color = t.foreground(), fontFamily = FontFamily.Serif, fontSize = 18.sp)
+                            Text("Aa", color = t.foreground(), fontFamily = NewsreaderDisplay, fontSize = 18.sp)
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(t.name.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelMedium)
@@ -294,7 +306,7 @@ private fun SettingsSheet(
                                 Text(
                                     when (f) {
                                         ReaderFont.ORIGINAL -> "Book"
-                                        ReaderFont.SERIF -> "Serif"
+                                        ReaderFont.SERIF -> "Newsreader"
                                         ReaderFont.SANS -> "Sans"
                                         ReaderFont.MONO -> "Mono"
                                         ReaderFont.DYSLEXIC -> "Dyslexic"
