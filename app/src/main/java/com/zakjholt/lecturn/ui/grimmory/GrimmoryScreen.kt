@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -106,7 +107,7 @@ class GrimmoryViewModel(serverId: String) : ViewModel() {
                 runCatching { libraries = Graph.grimmory.libraries(s) }
                 runCatching { shelves = Graph.grimmory.shelves(s) }
             }
-            select(Source.Continue)
+            select(Source.Continue, fallBackWhenEmpty = true)
         }
     }
 
@@ -115,7 +116,16 @@ class GrimmoryViewModel(serverId: String) : ViewModel() {
         select(source, pullToRefresh = true)
     }
 
-    fun select(newSource: Source, pullToRefresh: Boolean = false) {
+    /** Reloads Continue reading quietly, e.g. after returning from the reader. */
+    fun refreshContinueReading() {
+        if (source == Source.Continue && !loading) select(Source.Continue, pullToRefresh = true)
+    }
+
+    /**
+     * Shows [newSource]. [fallBackWhenEmpty] is only for the first screen: an account with nothing
+     * in progress opens on Recently added instead of an empty list.
+     */
+    fun select(newSource: Source, pullToRefresh: Boolean = false, fallBackWhenEmpty: Boolean = false) {
         val s = server ?: return
         source = newSource
         job?.cancel()
@@ -130,8 +140,7 @@ class GrimmoryViewModel(serverId: String) : ViewModel() {
                 when (newSource) {
                     Source.Continue -> {
                         books = Graph.grimmory.continueReading(s)
-                        // Fall back to recent additions on a fresh account.
-                        if (books.isEmpty()) {
+                        if (books.isEmpty() && fallBackWhenEmpty) {
                             source = Source.Recent
                             books = Graph.grimmory.recentlyAdded(s)
                         }
@@ -201,6 +210,10 @@ fun GrimmoryScreen(serverId: String, onBack: () -> Unit) {
         }
     }
     LaunchedEffect(nearEnd) { if (nearEnd) vm.loadMore() }
+    LifecycleResumeEffect(vm) {
+        vm.refreshContinueReading()
+        onPauseOrDispose { }
+    }
 
     val sources = remember(vm.libraries, vm.shelves, vm.source) {
         buildList {
@@ -278,9 +291,16 @@ fun GrimmoryScreen(serverId: String, onBack: () -> Unit) {
                         Button(onClick = { vm.select(vm.source) }) { Text("Retry") }
                     }
                     vm.books.isEmpty() -> Text(
-                        "No books here",
-                        Modifier.align(Alignment.Center),
+                        when (vm.source) {
+                            Source.Continue -> "Nothing in progress yet.\nBooks you’ve started in Lecturn or Grimmory show up here."
+                            is Source.Search -> "No books match that search."
+                            is Source.OnShelf -> "This shelf is empty."
+                            else -> "No books here."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.Center).padding(32.dp),
                     )
                     else -> LazyVerticalGrid(
                         state = gridState,
