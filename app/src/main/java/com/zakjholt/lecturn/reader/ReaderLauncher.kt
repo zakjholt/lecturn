@@ -25,24 +25,41 @@ object ProgressSync {
     private fun serverFor(book: LocalBook): Server? =
         if (book.grimmoryBookId == null) null else Graph.store.server(book.serverId)
 
-    /** Fetches server progress; returns it only when it was saved after this device last read. */
+    /**
+     * Fetches server progress. With [localUpdatedAt] of 0 (this device has never read the book) it is
+     * always returned; otherwise only when it was saved after this device last read.
+     */
     suspend fun fetchNewer(book: LocalBook, localUpdatedAt: Long): RemoteProgress? {
         val server = serverFor(book) ?: return null
         val bookId = book.grimmoryBookId ?: return null
         val progress = runCatching { Graph.grimmory.progress(server, bookId) }.getOrNull() ?: return null
-        return when (book.format) {
+        val lastRead = progress.lastReadTime.toEpochMillis()
+        fun isNewer(updated: Long?) = localUpdatedAt == 0L || (updated ?: lastRead ?: 0L) > localUpdatedAt + 5_000
+
+        // Exact positions first: a CFI for EPUB, a page for PDF and comics. Percentages are 0..100.
+        when (book.format) {
             BookFormat.EPUB -> progress.epubProgress?.let { p ->
-                val pct = p.percentage ?: return null
-                val updated = p.updatedAt.toEpochMillis() ?: progress.lastReadTime.toEpochMillis() ?: 0
-                if (updated <= localUpdatedAt + 5_000) return null
-                RemoteProgress(pct / 100.0, null, p.href, p.cfi?.takeIf { it.startsWith("epubcfi(") })
+                val pct = p.percentage
+                if (pct != null && isNewer(p.updatedAt.toEpochMillis())) {
+                    return RemoteProgress(pct / 100.0, null, p.href, p.cfi?.takeIf { it.startsWith("epubcfi(") })
+                }
             }
-            BookFormat.PDF, BookFormat.CBZ -> (if (book.format == BookFormat.PDF) progress.pdfProgress else progress.cbxProgress)?.let { p ->
-                val updated = p.updatedAt.toEpochMillis() ?: progress.lastReadTime.toEpochMillis() ?: 0
-                if (updated <= localUpdatedAt + 5_000) return null
-                RemoteProgress((p.percentage ?: 0f) / 100.0, p.page, null)
+            BookFormat.PDF, BookFormat.CBZ -> {
+                val p = if (book.format == BookFormat.PDF) progress.pdfProgress else progress.cbxProgress
+                if (p != null && (p.page != null || p.percentage != null) && isNewer(p.updatedAt.toEpochMillis())) {
+                    return RemoteProgress((p.percentage ?: 0f) / 100.0, p.page, null)
+                }
             }
         }
+
+        // Otherwise the overall percentage, e.g. progress that came from KOReader or a Kobo.
+        val koreader = progress.koreaderProgress
+        val fraction = progress.readProgress?.let { it / 100.0 }
+            ?: koreader?.percentage?.toDouble()
+            ?: return null
+        if (fraction <= 0.0) return null
+        val updated = lastRead ?: koreader?.lastSyncTime.toEpochMillis()
+        return if (isNewer(updated)) RemoteProgress(fraction.coerceIn(0.0, 1.0), null, null) else null
     }
 
     suspend fun push(

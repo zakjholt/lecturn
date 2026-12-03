@@ -123,7 +123,8 @@ class EpubReaderActivity : AppCompatActivity() {
 
         // Pick up where another device (or Grimmory's web reader) left off.
         val remote = withTimeoutOrNull(4_000) { ProgressSync.fetchNewer(book, book.lastReadAt.takeIf { initial != null } ?: 0) }
-        if (remote != null && kotlin.math.abs(remote.fraction - book.progress) > 0.002) {
+        // On a first open always take the server's position; later, only when it moved noticeably.
+        if (remote != null && (initial == null || kotlin.math.abs(remote.fraction - book.progress) > 0.002)) {
             val synced = remote.cfi?.let { locatorForCfi(pub, mapper, it, remote.fraction) }
                 ?: pub.locateProgression(remote.fraction.coerceIn(0.0, 1.0))
             if (synced != null) {

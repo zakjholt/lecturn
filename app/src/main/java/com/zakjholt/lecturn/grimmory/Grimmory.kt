@@ -107,13 +107,22 @@ data class GBookDetail(
 )
 
 @Serializable
+data class GKoreaderProgress(
+    /** KOReader reports progress as a fraction, 0..1. */
+    val percentage: Float? = null,
+    val lastSyncTime: JsonElement? = null,
+)
+
+@Serializable
 data class GProgress(
+    /** Percent, 0..100. */
     val readProgress: Float? = null,
     val readStatus: String? = null,
     val lastReadTime: JsonElement? = null,
     val epubProgress: GEpubProgress? = null,
     val pdfProgress: GPageProgress? = null,
     val cbxProgress: GPageProgress? = null,
+    val koreaderProgress: GKoreaderProgress? = null,
 )
 
 @Serializable
