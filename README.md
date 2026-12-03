@@ -29,18 +29,13 @@ Every push to `main` builds a signed APK and publishes it as a GitHub release (`
 
 ## Signing
 
-By default, CI signs release builds with `signing/lecturn-public.jks`. That key is committed to the repo on purpose, so builds work with no setup and updates install cleanly over each other. Because the key is public, anyone could sign an APK with it. Only install Lecturn from this repo's releases.
+Releases are signed with a private key held only in this repository's Actions secrets. The release build fails rather than ship an APK signed any other way.
 
-To use a private key, add these repository secrets:
+Signing certificate SHA-256: `PENDING`
 
-| Secret | Value |
-| --- | --- |
-| `LECTURN_KEYSTORE_BASE64` | `base64 -w0 your.jks` |
-| `LECTURN_KEYSTORE_PASSWORD` | store password |
-| `LECTURN_KEY_ALIAS` | key alias |
-| `LECTURN_KEY_PASSWORD` | key password (defaults to the store password) |
+You can check an installed copy against this fingerprint with [AppVerifier](https://github.com/soupslurpr/AppVerifier). Each release's notes list the fingerprint too.
 
-Changing keys means uninstalling and reinstalling once.
+Releases v0.1.6 and earlier were signed with a public test key that was committed to this repo. Treat that key as compromised. If you installed one of those builds, uninstall it and install the latest release.
 
 ## Building locally
 
