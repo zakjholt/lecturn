@@ -1,0 +1,79 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_NAME: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Configure signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.LECTURN_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.LECTURN_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.LECTURN_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.LECTURN_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            {
+              echo "LECTURN_KEYSTORE_PATH=$RUNNER_TEMP/release.jks"
+              echo "LECTURN_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "LECTURN_KEY_ALIAS=$KEY_ALIAS"
+              echo "LECTURN_KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            } >> "$GITHUB_ENV"
+            echo "Signing with the private key from repository secrets"
+          else
+            {
+              echo "LECTURN_KEYSTORE_PATH=$GITHUB_WORKSPACE/signing/lecturn-public.jks"
+              echo "LECTURN_KEYSTORE_PASSWORD=lecturn-public"
+              echo "LECTURN_KEY_ALIAS=lecturn"
+              echo "LECTURN_KEY_PASSWORD=lecturn-public"
+            } >> "$GITHUB_ENV"
+            echo "::warning::No signing secrets set; using the committed public build key (see README)"
+          fi
+
+      - name: Build release APK
+        run: ./gradlew :app:assembleRelease -PversionCode=${{ github.run_number }} -PversionName=$VERSION_NAME --stacktrace
+
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk "out/lecturn-$VERSION_NAME.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lecturn-${{ env.VERSION_NAME }}
+          path: out/*.apk
+
+      - name: Publish GitHub release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION_NAME }}
+          name: Lecturn ${{ env.VERSION_NAME }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          files: out/*.apk

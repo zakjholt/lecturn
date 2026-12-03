@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An open book resting on a lectern bar. Safe zone is the central 66dp of 108dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- left page -->
+    <path
+        android:fillColor="#FFF4E9D8"
+        android:pathData="M53,38 C46,33 38,32 30,33 L30,68 C38,67 46,68 53,73 Z" />
+    <!-- right page -->
+    <path
+        android:fillColor="#FFFFF8EC"
+        android:pathData="M55,38 C62,33 70,32 78,33 L78,68 C70,67 62,68 55,73 Z" />
+    <!-- text lines -->
+    <path
+        android:strokeColor="#FFC9A66B"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M35,42 L48,44 M35,48 L48,50 M35,54 L48,56 M35,60 L44,61.5 M60,44 L73,42 M60,50 L73,48 M60,56 L73,54 M60,61.5 L69,60" />
+    <!-- lectern bar -->
+    <path
+        android:fillColor="#FFE0B567"
+        android:pathData="M27,74 L81,74 L79,78 L29,78 Z" />
+</vector>
