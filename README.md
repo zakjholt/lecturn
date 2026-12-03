@@ -36,8 +36,9 @@ Lecturn is free and open source. If it's useful to you and you'd like to support
 
 ## Install with Obtainium
 
-1. In [Obtainium](https://github.com/ImranR98/Obtainium), tap **Add app**.
-2. Enter `https://github.com/zakjholt/lecturn` and add it.
+[<img src="docs/badge_obtainium.png" alt="Get it on Obtainium" height="48">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.zakjholt.lecturn%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fzakjholt%2Flecturn%22%2C%22author%22%3A%22zakjholt%22%2C%22name%22%3A%22Lecturn%22%7D)
+
+Tap the badge on your phone, or in [Obtainium](https://github.com/ImranR98/Obtainium) tap **Add app** and enter `https://github.com/zakjholt/lecturn`.
 
 Every push to `main` builds a signed APK and publishes it as a GitHub release (`v0.1.<build>`). Obtainium picks these up as updates.
 
