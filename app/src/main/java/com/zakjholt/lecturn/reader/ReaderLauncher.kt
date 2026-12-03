@@ -19,7 +19,7 @@ fun openBook(context: Context, book: LocalBook) {
 }
 
 /** Progress stored on the Grimmory server, if it is newer than what this device has. */
-data class RemoteProgress(val fraction: Double, val page: Int?, val href: String?)
+data class RemoteProgress(val fraction: Double, val page: Int?, val href: String?, val cfi: String? = null)
 
 object ProgressSync {
     private fun serverFor(book: LocalBook): Server? =
@@ -35,7 +35,7 @@ object ProgressSync {
                 val pct = p.percentage ?: return null
                 val updated = p.updatedAt.toEpochMillis() ?: progress.lastReadTime.toEpochMillis() ?: 0
                 if (updated <= localUpdatedAt + 5_000) return null
-                RemoteProgress(pct / 100.0, null, p.href)
+                RemoteProgress(pct / 100.0, null, p.href, p.cfi?.takeIf { it.startsWith("epubcfi(") })
             }
             BookFormat.PDF, BookFormat.CBZ -> (if (book.format == BookFormat.PDF) progress.pdfProgress else progress.cbxProgress)?.let { p ->
                 val updated = p.updatedAt.toEpochMillis() ?: progress.lastReadTime.toEpochMillis() ?: 0
@@ -51,12 +51,13 @@ object ProgressSync {
         href: String? = null,
         chapterFraction: Double? = null,
         page: Int? = null,
+        cfi: String? = null,
     ) {
         val server = serverFor(book) ?: return
         val bookId = book.grimmoryBookId ?: return
         val fileId = book.grimmoryFileId ?: return
         runCatching {
-            Graph.grimmory.updateProgress(server, bookId, fileId, fraction, href, chapterFraction, page)
+            Graph.grimmory.updateProgress(server, bookId, fileId, fraction, href, chapterFraction, page, cfi)
         }
     }
 }

@@ -276,13 +276,14 @@ class GrimmoryClient(private val store: Store) {
         href: String? = null,
         chapterFraction: Double? = null,
         page: Int? = null,
+        cfi: String? = null,
     ) {
         val body = buildJsonObject {
             putJsonObject("fileProgress") {
                 put("bookFileId", fileId)
                 put("progressPercent", (fraction * 1000).toLong() / 10.0)
                 if (href != null) put("positionHref", href)
-                if (page != null) put("positionData", page.toString())
+                (cfi ?: page?.toString())?.let { put("positionData", it) }
                 if (chapterFraction != null) put("contentSourceProgressPercent", chapterFraction * 100)
             }
         }.toString()
