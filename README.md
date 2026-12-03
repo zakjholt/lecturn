@@ -2,6 +2,11 @@
 
 An Android ebook reader for self-hosted libraries. It reads **OPDS** catalogs and has native support for **[Grimmory](https://github.com/grimmory-tools/grimmory)** servers.
 
+<p>
+  <img src="docs/screenshots/catalog.png" alt="Browsing a Grimmory shelf" width="270">
+  <img src="docs/screenshots/reader-settings.png" alt="Reader settings in night mode" width="270">
+</p>
+
 ## Features
 
 - **Grimmory:** sign in with your normal account, browse *Continue reading*, *Recently added*, libraries and shelves, search, and download books.
