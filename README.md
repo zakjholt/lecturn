@@ -3,8 +3,11 @@
 An Android ebook reader for self-hosted libraries. It reads **OPDS** catalogs and has native support for **[Grimmory](https://github.com/grimmory-tools/grimmory)** servers.
 
 <p>
-  <img src="docs/screenshots/catalog.png" alt="Browsing a Grimmory shelf" width="270">
-  <img src="docs/screenshots/reader-settings.png" alt="Reader settings in night mode" width="270">
+  <img src="docs/screenshots/library.png" alt="Library with the Continue reading card" width="200">
+  <img src="docs/screenshots/reader.png" alt="Reading The Secret Garden with the controls showing" width="200">
+  <img src="docs/screenshots/reader-immersive.png" alt="Distraction-free reading" width="200">
+  <img src="docs/screenshots/catalog.png" alt="Browsing a Grimmory shelf" width="200">
+  <img src="docs/screenshots/reader-settings.png" alt="Reader settings in night mode" width="200">
 </p>
 
 ## Features
