@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: back up only reader preferences. Saved servers (passwords, tokens) and downloaded
+     books stay on the device; books can be downloaded again and server keys can't be restored anyway. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="reader.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="reader.xml" />
+    </device-transfer>
+</data-extraction-rules>

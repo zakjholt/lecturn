@@ -16,6 +16,12 @@ An Android ebook reader for self-hosted libraries. It reads **OPDS** catalogs an
 - **Local library:** cover grid, a *Continue reading* card, sorting, and import from the device.
   - Opening `.epub`, `.pdf` or `.cbz` files from other apps also works.
 
+## Privacy
+
+Lecturn has no ads, tracking or analytics. It only connects to the catalogs and Grimmory servers you add.
+- **Passwords and login tokens:** stored on your phone, encrypted with a key kept in the Android Keystore.
+- **Phone backups:** only reading preferences are included. Saved servers and downloaded books stay on the device.
+
 ## Support development
 
 Lecturn is free and open source. If it's useful to you and you'd like to support its development, you can [buy me a coffee on Ko-fi](https://ko-fi.com/zakholt). It's entirely optional and always appreciated.
@@ -53,6 +59,12 @@ This needs JDK 17+ and the Android SDK (compileSdk 36).
 
 - **Grimmory:** use the server's base URL, such as `https://books.example.com`. Downloads use `/api/v1/books/{id}/download`. If your account lacks download permission, Lecturn falls back to the reader content endpoint.
 - **Credentials:** these are stored in the app's private storage on the device.
+
+## License
+
+Lecturn is free software, released under the [GNU General Public License v3.0](LICENSE).
+
+Lecturn is an independent project and isn't affiliated with or endorsed by Grimmory or Readium.
 
 ## Fonts
 

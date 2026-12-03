@@ -24,7 +24,7 @@ class Store(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writeLock = Mutex()
 
-    private val _servers = MutableStateFlow(load(serversFile, ListSerializer(Server.serializer())))
+    private val _servers = MutableStateFlow(loadServers())
     val servers: StateFlow<List<Server>> = _servers.asStateFlow()
 
     private val _books = MutableStateFlow(load(booksFile, ListSerializer(LocalBook.serializer())))
@@ -37,14 +37,32 @@ class Store(context: Context) {
         runCatching { if (file.exists()) json.decodeFromString(serializer, file.readText()) else emptyList() }
             .getOrDefault(emptyList())
 
-    private fun persistServers() {
-        val snapshot = _servers.value
+    /** Servers hold passwords and tokens, so the file is encrypted with a key kept in the Android Keystore. */
+    private fun loadServers(): List<Server> {
+        if (!serversFile.exists()) return emptyList()
+        val raw = runCatching { serversFile.readText() }.getOrNull() ?: return emptyList()
+        val text = if (SecretBox.isSealed(raw)) {
+            // Undecryptable (e.g. the key is gone): start fresh rather than crash.
+            runCatching { SecretBox.open(raw) }.getOrNull() ?: return emptyList()
+        } else raw
+        val servers = runCatching { json.decodeFromString(ListSerializer(Server.serializer()), text) }
+            .getOrDefault(emptyList())
+        // Upgrade a plaintext file from an older version.
+        if (!SecretBox.isSealed(raw) && servers.isNotEmpty()) writeServers(servers)
+        return servers
+    }
+
+    private fun writeServers(snapshot: List<Server>) {
         scope.launch {
             writeLock.withLock {
-                atomicWrite(serversFile, json.encodeToString(ListSerializer(Server.serializer()), snapshot))
+                val plain = json.encodeToString(ListSerializer(Server.serializer()), snapshot)
+                val sealed = runCatching { SecretBox.seal(plain) }.getOrNull()
+                if (sealed != null) atomicWrite(serversFile, sealed)
             }
         }
     }
+
+    private fun persistServers() = writeServers(_servers.value)
 
     private fun persistBooks() {
         val snapshot = _books.value

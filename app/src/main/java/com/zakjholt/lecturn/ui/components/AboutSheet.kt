@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Coffee
+import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -21,7 +22,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -41,6 +45,8 @@ fun AboutSheet(onDismiss: () -> Unit) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
     }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var showLicenses by remember { mutableStateOf(false) }
+    if (showLicenses) LicensesDialog(onDismiss = { showLicenses = false })
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
         Column(
@@ -96,9 +102,19 @@ fun AboutSheet(onDismiss: () -> Unit) {
                 Spacer(Modifier.width(8.dp))
                 Text("Source code and issues")
             }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = { showLicenses = true },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+            ) {
+                Icon(Icons.Outlined.Gavel, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Open-source licenses")
+            }
             Spacer(Modifier.height(16.dp))
             Text(
-                "Built with Readium. Fonts: Newsreader and Inter (SIL Open Font License).",
+                "Lecturn is free software under the GNU GPL v3. It has no tracking or analytics and only " +
+                    "connects to the servers you add.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
