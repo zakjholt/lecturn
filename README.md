@@ -31,7 +31,11 @@ Every push to `main` builds a signed APK and publishes it as a GitHub release (`
 
 Releases are signed with a private key held only in this repository's Actions secrets. The release build fails rather than ship an APK signed any other way.
 
-Signing certificate SHA-256: `PENDING`
+Signing certificate SHA-256:
+
+```
+DE:3A:AD:33:4F:F7:DD:2C:84:A9:30:5A:F3:01:E6:DC:C8:18:46:98:56:7C:32:0F:5F:D2:38:3B:FA:54:CC:40
+```
 
 You can check an installed copy against this fingerprint with [AppVerifier](https://github.com/soupslurpr/AppVerifier). Each release's notes list the fingerprint too.
 
