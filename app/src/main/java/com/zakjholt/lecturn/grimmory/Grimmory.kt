@@ -110,7 +110,17 @@ data class GBookDetail(
 data class GKoreaderProgress(
     /** KOReader reports progress as a fraction, 0..1. */
     val percentage: Float? = null,
+    val device: String? = null,
+    val deviceId: String? = null,
     val lastSyncTime: JsonElement? = null,
+)
+
+/** The KOReader sync login a Grimmory user set up in Grimmory's settings. */
+@Serializable
+data class GKoreaderUser(
+    val username: String? = null,
+    val passwordMD5: String? = null,
+    val syncEnabled: Boolean = false,
 )
 
 @Serializable
@@ -300,6 +310,17 @@ class GrimmoryClient(private val store: Store) {
             server,
             { Request.Builder().url(url(it, "api/v1/app/books/$bookId/progress")).put(body.toRequestBody(jsonType)).build() },
         ) { }
+    }
+
+    /**
+     * The user's KOReader sync login (the one CrossPoint or KOReader uses with this server), or null if they
+     * haven't set one up, turned sync off, or lack the permission.
+     */
+    suspend fun koreaderUser(server: Server): GKoreaderUser? = try {
+        get(server, "api/v1/koreader-users/me", GKoreaderUser.serializer())
+            .takeIf { it.syncEnabled && !it.username.isNullOrBlank() && !it.passwordMD5.isNullOrBlank() }
+    } catch (e: HttpException) {
+        if (e.code == 403 || e.code == 404) null else throw e
     }
 
     /** Builds an authenticated request for downloading a book file. */

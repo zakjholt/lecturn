@@ -14,6 +14,7 @@ An Android ebook reader for self-hosted libraries. It reads **OPDS** catalogs an
 
 - **Grimmory:** sign in with your normal account, browse *Continue reading*, *Recently added*, libraries and shelves, search, and download books.
   - Reading progress syncs both ways with Grimmory, including its web reader.
+  - EPUB progress also syncs with KOReader and [CrossPoint](https://github.com/crosspoint-reader/crosspoint-reader) e-readers through Grimmory's KOReader sync, to the exact paragraph (see [Syncing with an e-reader](#syncing-with-an-e-reader)).
 - **OPDS 1.x (Atom) and OPDS 2.0 (JSON):** navigation feeds, paging and OpenSearch. HTTP basic auth works too, so it covers Calibre-Web, Kavita, Komga, Grimmory's OPDS endpoint and public catalogs.
 - **EPUB reader** (built on [Readium](https://github.com/readium/kotlin-toolkit)):
   - Paper, sepia and night themes.
@@ -63,6 +64,23 @@ Releases v0.1.6 and earlier were signed with a public test key that was committe
 ```
 
 This needs JDK 17+ and the Android SDK (compileSdk 36).
+
+## Syncing with an e-reader
+
+Lecturn can share EPUB reading positions with a CrossPoint or KOReader e-reader through Grimmory's KOReader sync server:
+
+1. **Grimmory:** open the KOReader Sync settings, enable sync, and set a KOReader username and password. Your account needs Grimmory's KOReader sync permission.
+2. **CrossPoint:** go to **Settings → Connectivity → CrossPoint Sync** and set:
+   - **Sync Server URL:** `https://books.example.com/api/koreader` (your Grimmory address plus `/api/koreader`).
+   - **Server Type:** KoSync.
+   - **Username** and **Password:** the KOReader login from step 1. Then run **Authenticate**.
+
+   On KOReader, use the same URL and login under **Progress sync → Custom sync server**.
+3. **Lecturn:** nothing to set up. It reads the KOReader login from your Grimmory account.
+
+Download the book from Grimmory on both devices. Grimmory matches books by a hash of the file, so the copies must be identical.
+
+Lecturn saves your position as you read and when you leave a book. It loads the latest position when you open the book or return to it. On CrossPoint, use **Sync Progress** in the reader menu. With CrossPoint's **Smart sync** setting, the e-reader only jumps to a position that's further into the book. To go back to an earlier position, set **Sync Behavior** to **Ask every time** and choose **Apply Remote**.
 
 ## Notes
 

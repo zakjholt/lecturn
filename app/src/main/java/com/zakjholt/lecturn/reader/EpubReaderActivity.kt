@@ -60,9 +60,11 @@ class EpubReaderActivity : AppCompatActivity() {
     private var lastPushAt = 0L
     private var pushJob: Job? = null
     private var lastLocator: Locator? = null
-    private var cfi: EpubCfi? = null
-    private var lastCfi: String? = null
-    private var cfiJob: Job? = null
+    private var positions: EpubPositions? = null
+    /** Sync positions of the page on screen, worked out once it settles; null while not yet known. */
+    private var lastAnchor: Anchor? = null
+    private var anchorJob: Job? = null
+    private var started = false
     private var lastPositionByHref: Map<String, Int> = emptyMap()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -114,22 +116,21 @@ class EpubReaderActivity : AppCompatActivity() {
         }
         publication = pub
         ui.toc = flattenToc(pub.tableOfContents)
-        val mapper = EpubCfi(File(book.filePath))
-        cfi = mapper
+        val mapper = EpubPositions(File(book.filePath))
+        positions = mapper
 
         var initial: Locator? = book.position?.let { json ->
             runCatching { Locator.fromJSON(JSONObject(json)) }.getOrNull()
         }
 
-        // Pick up where another device (or Grimmory's web reader) left off.
-        val remote = withTimeoutOrNull(4_000) { ProgressSync.fetchNewer(book, book.lastReadAt.takeIf { initial != null } ?: 0) }
+        // Pick up where another device (an e-reader, Grimmory's web reader) left off.
+        val remote = withTimeoutOrNull(5_000) { ProgressSync.fetchNewer(book, book.lastReadAt.takeIf { initial != null } ?: 0) }
         // On a first open always take the server's position; later, only when it moved noticeably.
         if (remote != null && (initial == null || kotlin.math.abs(remote.fraction - book.progress) > 0.002)) {
-            val synced = remote.cfi?.let { locatorForCfi(pub, mapper, it, remote.fraction) }
-                ?: pub.locateProgression(remote.fraction.coerceIn(0.0, 1.0))
+            val synced = locatorFor(pub, mapper, remote)
             if (synced != null) {
                 initial = synced
-                Toast.makeText(this, "Synced position from Grimmory", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Synced position from ${remote.source}", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -188,9 +189,24 @@ class EpubReaderActivity : AppCompatActivity() {
         }
     }
 
-    /** Turns a CFI from Grimmory (its web reader or a KOReader device) into a Readium locator. */
-    private suspend fun locatorForCfi(pub: Publication, mapper: EpubCfi, cfi: String, totalProgression: Double): Locator? {
-        val target = withContext(Dispatchers.IO) { mapper.resolve(cfi) } ?: return null
+    /**
+     * Turns server progress into a Readium locator: an XPointer (from a KOReader or CrossPoint device) or a CFI
+     * (from Grimmory's web reader or another Lecturn) when it resolves, otherwise the percentage.
+     */
+    private suspend fun locatorFor(pub: Publication, mapper: EpubPositions, remote: RemoteProgress): Locator? {
+        val target = withContext(Dispatchers.IO) {
+            remote.xpointer?.let { mapper.resolveXPointer(it) } ?: remote.cfi?.let { mapper.resolve(it) }
+        }
+        target?.let { t -> locatorForTarget(pub, mapper, t, remote.fraction)?.let { return it } }
+        return pub.locateProgression(remote.fraction.coerceIn(0.0, 1.0))
+    }
+
+    private suspend fun locatorForTarget(
+        pub: Publication,
+        mapper: EpubPositions,
+        target: EpubPositions.Target,
+        totalProgression: Double,
+    ): Locator? {
         val link = pub.readingOrder.firstOrNull { mapper.pathOf(it.url().toString()) == target.path } ?: return null
         val base = pub.locatorFromLink(link) ?: return null
         return base.copy(
@@ -199,17 +215,48 @@ class EpubReaderActivity : AppCompatActivity() {
                 totalProgression = totalProgression,
                 otherLocations = mapOf("cssSelector" to target.cssSelector),
             ),
-            text = Locator.Text(highlight = target.highlight),
+            text = Locator.Text(before = target.before, highlight = target.highlight),
         )
     }
 
-    /** CFI of the first element visible on screen, or null if it can't be worked out. */
-    private suspend fun currentCfi(): String? {
-        val nav = navigator ?: return null
-        val mapper = cfi ?: return null
-        val visible = runCatching { nav.firstVisibleElementLocator() }.getOrNull() ?: return null
-        val selector = visible.locations.otherLocations["cssSelector"] as? String ?: return null
-        return withContext(Dispatchers.IO) { mapper.cfiFor(visible.href.toString(), selector) }
+    /** A position in the two forms servers sync: a CFI for Grimmory, an XPointer for KOReader sync. */
+    private data class Anchor(val cfi: String?, val xpointer: String?)
+
+    /**
+     * Sync positions for the first element visible on screen. If Readium can't say which that is, they are
+     * worked out from how far through the chapter the page is, so a push never goes out without one: Grimmory
+     * clears its KOReader record when it gets progress without a position, and e-readers then think there's none.
+     */
+    private suspend fun currentAnchor(locator: Locator): Anchor? {
+        val nav = navigator
+        val mapper = positions ?: return null
+        val visible = if (nav != null) runCatching { nav.firstVisibleElementLocator() }.getOrNull() else null
+        val selector = visible?.locations?.otherLocations?.get("cssSelector") as? String
+        val href = (visible?.href ?: locator.href).toString()
+        return withContext(Dispatchers.IO) { anchorFor(mapper, href, selector, locator) }
+    }
+
+    private fun anchorFor(mapper: EpubPositions, href: String, selector: String?, locator: Locator): Anchor {
+        val progression = locator.locations.progression ?: 0.0
+        val sameChapter = href.substringBefore('#') == locator.href.toString().substringBefore('#')
+        val cfi = selector?.let { mapper.cfiFor(href, it) }
+            ?: if (sameChapter) mapper.cfiForProgression(href, progression) else null
+        val xpointer = selector?.let { mapper.xpointerFor(href, it) }
+            ?: if (sameChapter) mapper.xpointerForProgression(href, progression) else null
+        return Anchor(cfi, xpointer)
+    }
+
+    /** Called when the reader comes back to the foreground: another device may have moved on meanwhile. */
+    private suspend fun pullWhileOpen() {
+        val pub = publication ?: return
+        val mapper = positions ?: return
+        val nav = navigator ?: return
+        val remote = withTimeoutOrNull(5_000) { ProgressSync.fetchNewer(book, book.lastReadAt) } ?: return
+        if (kotlin.math.abs(remote.fraction - book.progress) <= 0.002 && remote.xpointer == null && remote.cfi == null) return
+        val locator = locatorFor(pub, mapper, remote) ?: return
+        if (navigator !== nav || isFinishing) return
+        nav.go(locator, animated = false)
+        Toast.makeText(this, "Synced position from ${remote.source}", Toast.LENGTH_SHORT).show()
     }
 
     private fun flattenToc(links: List<Link>, level: Int = 0): List<TocItem> =
@@ -234,16 +281,17 @@ class EpubReaderActivity : AppCompatActivity() {
         }
         book = Graph.store.book(book.id) ?: book
 
-        // Once the page settles, work out its CFI, then sync (at most every 20s).
-        cfiJob?.cancel()
-        lastCfi = null
-        cfiJob = lifecycleScope.launch {
+        // Once the page settles, work out its sync positions, then sync (at most every 20s).
+        anchorJob?.cancel()
+        lastAnchor = null
+        anchorJob = lifecycleScope.launch {
             delay(600)
-            lastCfi = withTimeoutOrNull(2_000) { currentCfi() }
+            val anchor = withTimeoutOrNull(2_000) { currentAnchor(locator) }
+            lastAnchor = anchor
             val now = System.currentTimeMillis()
             if (now - lastPushAt > 20_000) {
                 lastPushAt = now
-                pushProgress(locator, lastCfi)
+                pushProgress(locator, anchor)
             }
         }
     }
@@ -264,18 +312,24 @@ class EpubReaderActivity : AppCompatActivity() {
         }?.title
     }
 
-    private fun pushProgress(locator: Locator, cfi: String?) {
-        if (book.grimmoryBookId == null) return
+    private fun pushProgress(locator: Locator, anchor: Anchor?) {
         pushJob?.cancel()
-        pushJob = Graph.appScope.launch {
-            ProgressSync.push(
-                book = book,
-                fraction = locator.locations.totalProgression ?: return@launch,
-                href = locator.href.toString().substringBefore('#'),
-                chapterFraction = locator.locations.progression,
-                cfi = cfi,
-            )
+        pushJob = Graph.appScope.launch { push(locator, anchor) }
+    }
+
+    private suspend fun push(locator: Locator, known: Anchor?) {
+        val fraction = locator.locations.totalProgression ?: return
+        val anchor = known ?: positions?.let { mapper ->
+            withContext(Dispatchers.IO) { anchorFor(mapper, locator.href.toString(), null, locator) }
         }
+        ProgressSync.push(
+            book = book,
+            fraction = fraction,
+            href = locator.href.toString().substringBefore('#'),
+            chapterFraction = locator.locations.progression,
+            cfi = anchor?.cfi,
+            xpointer = anchor?.xpointer,
+        )
     }
 
     private fun seek(fraction: Float) {
@@ -322,23 +376,18 @@ class EpubReaderActivity : AppCompatActivity() {
         return super.onKeyDown(keyCode, event)
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (started) lifecycleScope.launch { pullWhileOpen() }
+        started = true
+    }
+
     override fun onStop() {
         super.onStop()
         lastLocator?.let { locator ->
-            val cfi = lastCfi
-            if (book.grimmoryBookId != null) {
-                Graph.appScope.launch {
-                    withContext(NonCancellable) {
-                        ProgressSync.push(
-                            book = book,
-                            fraction = locator.locations.totalProgression ?: return@withContext,
-                            href = locator.href.toString().substringBefore('#'),
-                            chapterFraction = locator.locations.progression,
-                            cfi = cfi,
-                        )
-                    }
-                }
-            }
+            val anchor = lastAnchor
+            pushJob?.cancel()
+            Graph.appScope.launch { withContext(NonCancellable) { push(locator, anchor) } }
         }
     }
 
