@@ -195,7 +195,7 @@ class PageReaderActivity : ComponentActivity() {
                 val remotePage = remote.page?.minus(1) ?: (remote.fraction * opened.count).toInt()
                 if (remotePage != start) {
                     start = remotePage
-                    Toast.makeText(this@PageReaderActivity, "Synced position from Grimmory", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@PageReaderActivity, "Synced position from ${remote.source}", Toast.LENGTH_SHORT).show()
                 }
             }
             source = opened
