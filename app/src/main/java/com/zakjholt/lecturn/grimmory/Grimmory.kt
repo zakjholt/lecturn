@@ -159,6 +159,9 @@ fun JsonElement?.toEpochMillis(): Long? {
     return if (number > 1e11) number.toLong() else (number * 1000).toLong()
 }
 
+private const val CONTINUE_READING_LIMIT = 30
+private val IN_PROGRESS_STATUSES = listOf("READING", "RE_READING")
+
 class GrimmoryClient(private val store: Store) {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -174,7 +177,13 @@ class GrimmoryClient(private val store: Store) {
     private fun url(server: Server, path: String, query: Map<String, Any?> = emptyMap()): HttpUrl {
         val b = base(server).newBuilder()
         path.trim('/').split('/').forEach { b.addPathSegment(it) }
-        query.forEach { (k, v) -> if (v != null) b.addQueryParameter(k, v.toString()) }
+        query.forEach { (k, v) ->
+            when (v) {
+                null -> Unit
+                is Iterable<*> -> v.filterNotNull().forEach { b.addQueryParameter(k, it.toString()) }
+                else -> b.addQueryParameter(k, v.toString())
+            }
+        }
         return b.build()
     }
 
@@ -271,8 +280,40 @@ class GrimmoryClient(private val store: Store) {
             mapOf("q" to query, "page" to page, "size" to size),
         )
 
-    suspend fun continueReading(server: Server): List<GBook> =
-        get(server, "api/v1/app/books/continue-reading", ListSerializer(GBook.serializer()), mapOf("limit" to 30))
+    /**
+     * Books the user is reading, most recently read first.
+     *
+     * Grimmory's own continue-reading endpoint filters by the user's assigned libraries, and for admin
+     * accounts (which see every library) it passes no library list, so the query matches nothing and the
+     * list always comes back empty. When it does, this builds the same list from the regular book list,
+     * filtered to books marked as reading, which works for every account.
+     */
+    suspend fun continueReading(server: Server): List<GBook> {
+        val direct = get(
+            server, "api/v1/app/books/continue-reading", ListSerializer(GBook.serializer()),
+            mapOf("limit" to CONTINUE_READING_LIMIT),
+        )
+        if (direct.isNotEmpty()) return direct
+        return inProgressFromBookList(server)
+    }
+
+    private suspend fun inProgressFromBookList(server: Server): List<GBook> {
+        val found = LinkedHashMap<Long, GBook>()
+        var page = 0
+        do {
+            val result = get(
+                server, "api/v1/app/books", GPage.serializer(GBook.serializer()),
+                mapOf("page" to page, "size" to 50, "status" to IN_PROGRESS_STATUSES),
+            )
+            result.content.forEach { found.putIfAbsent(it.id, it) }
+            page++
+        } while (result.hasNext && page < 4)
+        return found.values
+            .filter { (it.readStatus ?: "").uppercase() in IN_PROGRESS_STATUSES }
+            .filterNot { it.primaryFileType.equals("AUDIOBOOK", ignoreCase = true) }
+            .sortedByDescending { it.lastReadTime.toEpochMillis() ?: 0L }
+            .take(CONTINUE_READING_LIMIT)
+    }
 
     suspend fun recentlyAdded(server: Server): List<GBook> =
         get(server, "api/v1/app/books/recently-added", ListSerializer(GBook.serializer()), mapOf("limit" to 60))
